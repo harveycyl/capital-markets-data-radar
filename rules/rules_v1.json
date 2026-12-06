@@ -1,0 +1,580 @@
+{
+  "version": "v1.0",
+  "_note": "Deterministic rules. All matching is case-insensitive on title + description. Order matters for 'segment' (first match wins).",
+  "relevance": {
+    "title": [
+      "\\bdata\\b",
+      "analytics",
+      "\\bbi\\b",
+      "machine learning",
+      "\\bml\\b",
+      "\\bai\\b",
+      "\\bllm",
+      "platform engineer",
+      "architect",
+      "insight",
+      "reporting"
+    ],
+    "text": [
+      "\\bsql\\b",
+      "\\bpython\\b",
+      "databricks",
+      "snowflake",
+      "\\bdbt\\b",
+      "spark",
+      "azure",
+      "\\baws\\b",
+      "power ?bi",
+      "pipelines?",
+      "data model",
+      "\\betl\\b",
+      "\\belt\\b",
+      "\\bllms?\\b",
+      "machine learning"
+    ],
+    "text_min_hits": 2,
+    "noise_title": [
+      "data entry",
+      "data input",
+      "administrator",
+      "receptionist",
+      "sales executive",
+      "care assistant",
+      "teaching assistant",
+      "warehouse operative",
+      "\\bpayroll\\b",
+      "credit control",
+      "accounts assistant",
+      "bookkeeper"
+    ]
+  },
+  "ir35": {
+    "outside": [
+      "outside\\s*(?:of\\s*)?(?:the\\s*)?ir35",
+      "\\bo/?s\\s*ir35\\b"
+    ],
+    "inside": [
+      "inside\\s*(?:of\\s*)?(?:the\\s*)?ir35",
+      "\\bi/?s\\s*ir35\\b",
+      "\\bumbrella\\b",
+      "\\bpaye\\b"
+    ],
+    "undetermined": [
+      "ir35\\s*(?:tbc|tbd|to be confirmed|determination pending)",
+      "inside\\s*/\\s*outside",
+      "outside\\s*/\\s*inside"
+    ]
+  },
+  "days": {
+    "number": "(\\d(?:\\.\\d)?)\\s*(?:-|–|to)?\\s*(\\d)?\\s*days?\\s*(?:a|per|p/?|/)\\s*w(?:ee)?k",
+    "onsite_context": [
+      "on-?site",
+      "in (?:the )?office",
+      "on site",
+      "hybrid",
+      "\\boffice\\b",
+      "in london",
+      "\\bonsite\\b"
+    ],
+    "working_context": [
+      "part[- ]time",
+      "fractional",
+      "commitment",
+      "engagement"
+    ],
+    "part_time": [
+      "part[- ]time",
+      "fractional"
+    ]
+  },
+  "rate": {
+    "text": "£\\s?(\\d{3,4})(?:\\s?(?:-|–|to)\\s?£?\\s?(\\d{3,4}))?\\s*(?:p/?d|pd|per day|/\\s?day|a day|daily|per diem)",
+    "api_salary_daily_range": [
+      150,
+      2500
+    ]
+  },
+  "location": {
+    "london": [
+      "london",
+      "canary wharf",
+      "\\bcity\\b",
+      "westminster",
+      "shoreditch",
+      "islington",
+      "camden",
+      "southwark",
+      "farringdon",
+      "holborn",
+      "mayfair",
+      "kings cross",
+      "st\\.? pauls?",
+      "liverpool street",
+      "bank\\b"
+    ],
+    "remote_location": [
+      "remote",
+      "home ?based",
+      "work from home",
+      "nationwide",
+      "united kingdom",
+      "^uk$"
+    ],
+    "remote_text": [
+      "fully[- ]remote",
+      "remote[- ]first",
+      "100% remote",
+      "remote working",
+      "work(?:ing)? from home",
+      "\\bwfh\\b",
+      "remote \\(uk\\)",
+      "remote,? uk",
+      "\\bremote\\b(?! (?:sensing|monitoring|access))"
+    ]
+  },
+  "hidden_client": [
+    "\\bour client\\b",
+    "\\bmy client\\b",
+    "\\bthe client is\\b",
+    "\\bon behalf of\\b"
+  ],
+  "equity": [
+    "\\bequity\\b(?! (?:research|derivatives|fund|firm|house|backed|-backed))",
+    "share options?",
+    "stock options?",
+    "\\bemi\\b",
+    "\\besop\\b"
+  ],
+  "tools": {
+    "databricks": [
+      "\\bdatabricks\\b"
+    ],
+    "snowflake": [
+      "\\bsnowflake\\b"
+    ],
+    "dbt": [
+      "\\bdbt\\b"
+    ],
+    "fabric": [
+      "microsoft fabric",
+      "\\bms fabric\\b",
+      "\\bfabric (?:lakehouse|warehouse|data factory)\\b"
+    ],
+    "synapse": [
+      "\\bsynapse\\b"
+    ],
+    "adf": [
+      "azure data factory",
+      "\\badf\\b"
+    ],
+    "spark": [
+      "\\bpyspark\\b",
+      "\\bspark\\b"
+    ],
+    "python": [
+      "\\bpython\\b"
+    ],
+    "sql": [
+      "\\bsql\\b",
+      "\\bt-sql\\b"
+    ],
+    "azure": [
+      "\\bazure\\b"
+    ],
+    "aws": [
+      "\\baws\\b",
+      "amazon web services"
+    ],
+    "gcp": [
+      "\\bgcp\\b",
+      "google cloud",
+      "\\bbigquery\\b"
+    ],
+    "airflow": [
+      "\\bairflow\\b"
+    ],
+    "kafka": [
+      "\\bkafka\\b"
+    ],
+    "power_bi": [
+      "power ?bi"
+    ],
+    "tableau": [
+      "\\btableau\\b"
+    ],
+    "llm": [
+      "\\bllms?\\b",
+      "large language model",
+      "\\brag\\b",
+      "generative ai",
+      "gen ?ai"
+    ]
+  },
+  "segment": {
+    "pe_any": [
+      "private equity",
+      "pe[- ]backed",
+      "\\bpe (?:firm|house|fund)\\b"
+    ],
+    "rules": [
+      {
+        "id": "S01",
+        "segment": "pe_jv",
+        "patterns": [
+          "joint venture",
+          "\\bjv\\b"
+        ],
+        "requires_pe_any": true
+      },
+      {
+        "id": "S02",
+        "segment": "pe_firm",
+        "patterns": [
+          "private equity (?:firm|house|fund|manager|investor)",
+          "\\bpe (?:firm|house|fund)\\b",
+          "investment manager.*private (?:equity|markets)"
+        ],
+        "requires_pe_any": false
+      },
+      {
+        "id": "S03",
+        "segment": "pe_portco",
+        "patterns": [
+          "pe[- ]backed",
+          "private[- ]equity[- ]backed",
+          "backed by (?:a )?(?:leading )?private equity",
+          "portfolio compan(?:y|ies)",
+          "recently (?:been )?acquired by",
+          "buy[- ]and[- ]build"
+        ],
+        "requires_pe_any": false
+      },
+      {
+        "id": "S10",
+        "segment": "vc_growth",
+        "patterns": [
+          "series [b-f]\\b",
+          "scale-?up",
+          "unicorn",
+          "growth[- ]stage",
+          "pre-?ipo"
+        ],
+        "requires_pe_any": false
+      },
+      {
+        "id": "S11",
+        "segment": "vc_early",
+        "patterns": [
+          "pre-?seed",
+          "\\bseed[- ](?:stage|funded|round)\\b",
+          "series a\\b",
+          "early[- ]stage",
+          "founding (?:data|engineer|team)",
+          "first data (?:hire|engineer)"
+        ],
+        "requires_pe_any": false
+      },
+      {
+        "id": "S12",
+        "segment": "vc_early",
+        "patterns": [
+          "vc[- ]backed",
+          "venture[- ]backed",
+          "backed by (?:top|leading|tier[- ]1)? ?(?:vcs?|venture)",
+          "raised £?\\$?\\d+(?:\\.\\d+)?\\s?(?:m|million)",
+          "start-?up"
+        ],
+        "requires_pe_any": false
+      },
+      {
+        "id": "S90",
+        "segment": "pe_firm",
+        "patterns": [
+          "\\bprivate equity\\b"
+        ],
+        "requires_pe_any": false
+      }
+    ],
+    "exclusions": {
+      "pe": [
+        "private banking",
+        "equity derivatives",
+        "equity research"
+      ],
+      "vc": [
+        "start-?up (?:costs|phase|of the project)",
+        "start up date"
+      ]
+    },
+    "default": "unclassified"
+  },
+  "sector": {
+    "fintech": [
+      "fintech",
+      "\\bpayments?\\b",
+      "\\blending\\b",
+      "neobank",
+      "wealth ?tech",
+      "insurtech",
+      "open banking"
+    ],
+    "proptech": [
+      "proptech",
+      "real estate tech",
+      "property (?:platform|technology)",
+      "lettings platform"
+    ],
+    "pe_tech": [
+      "private markets? (?:platform|software|data)",
+      "fund (?:admin|administration) (?:platform|software)",
+      "portfolio monitoring (?:platform|software)",
+      "investor portal"
+    ],
+    "real_asset": [
+      "real estate",
+      "student (?:accommodation|housing)",
+      "\\bpbsa\\b",
+      "build[- ]to[- ]rent",
+      "\\bbtr\\b",
+      "co-?living",
+      "care homes?",
+      "senior living",
+      "nurser(?:y|ies)",
+      "self[- ]storage",
+      "renewables?",
+      "infrastructure fund",
+      "property (?:fund|investment|portfolio)",
+      "multi[- ]site"
+    ],
+    "healthtech": [
+      "healthtech",
+      "digital health",
+      "medtech"
+    ],
+    "climate": [
+      "climate ?tech",
+      "clean ?tech",
+      "energy transition",
+      "retrofit"
+    ],
+    "ai_native": [
+      "ai[- ]native",
+      "ai[- ]first",
+      "llm[- ]powered"
+    ]
+  },
+  "niche": {
+    "acquisition": [
+      "(?<!talent )(?<!customer )(?<!data )(?<!user )(?<!client )acquisitions?",
+      "add[- ]ons?",
+      "bolt[- ]ons?",
+      "buy[- ]and[- ]build",
+      "roll[- ]up"
+    ],
+    "integration": [
+      "post[- ]merger integration",
+      "integration of acquired",
+      "100[- ]day plan",
+      "carve[- ]out"
+    ],
+    "exit": [
+      "\\bexit\\b",
+      "vendor due diligence",
+      "\\bvdd\\b",
+      "sale process"
+    ],
+    "data_room": [
+      "data room"
+    ],
+    "portfolio_reporting": [
+      "portfolio (?:monitoring|reporting|data)",
+      "kpi pack"
+    ],
+    "lp_reporting": [
+      "\\blp reporting\\b",
+      "investor reporting",
+      "fund reporting",
+      "capital calls?",
+      "distribution waterfall"
+    ]
+  },
+  "track_b": {
+    "greenfield": [
+      "greenfield",
+      "from scratch",
+      "from the ground up",
+      "zero to one",
+      "build (?:out )?(?:our|the) (?:first|initial) data"
+    ],
+    "founding_hire": [
+      "founding (?:data|engineer)",
+      "first data (?:hire|engineer)",
+      "data team of one",
+      "sole data"
+    ],
+    "ai_product": [
+      "ai (?:product|features?)",
+      "customer[- ]facing ai",
+      "ai[- ]powered (?:product|platform)"
+    ],
+    "evals_quality": [
+      "\\bevals?\\b",
+      "evaluation (?:framework|set|harness)",
+      "guardrails?",
+      "hallucinations?",
+      "grounding"
+    ],
+    "streaming": [
+      "\\bkafka\\b",
+      "streaming",
+      "real[- ]time",
+      "event[- ]driven",
+      "flink",
+      "kinesis",
+      "event hubs?"
+    ],
+    "ml": [
+      "machine learning",
+      "\\bml\\b",
+      "mlops",
+      "model (?:training|deployment|serving)",
+      "feature store"
+    ]
+  },
+  "knowledge": {
+    "fund_lp_reporting": [
+      "lp reporting",
+      "investor reporting",
+      "fund reporting",
+      "capital calls?",
+      "distribution waterfall",
+      "waterfall (?:model|calculation)s?",
+      "\\bnav\\b"
+    ],
+    "fund_accounting": [
+      "fund accounting",
+      "fund admin(?:istration)?",
+      "general ledger",
+      "reconciliations?",
+      "month[- ]end close"
+    ],
+    "valuation_returns": [
+      "\\bvaluations?\\b",
+      "\\birr\\b",
+      "\\bmoic\\b",
+      "\\btvpi\\b",
+      "\\bdpi\\b"
+    ],
+    "deal_dd": [
+      "due diligence",
+      "deal (?:team|flow|sourcing)",
+      "investment committee",
+      "underwriting"
+    ],
+    "portfolio_kpis": [
+      "portfolio (?:monitoring|kpis?|reporting)",
+      "value creation",
+      "kpi (?:pack|framework)",
+      "\\bebitda\\b"
+    ],
+    "regulatory_audit": [
+      "regulatory reporting",
+      "\\baudit\\b",
+      "\\bsox\\b",
+      "\\bifrs\\b",
+      "\\bfca\\b",
+      "\\baifmd\\b"
+    ],
+    "data_modelling": [
+      "data model(?:l)?ing",
+      "dimensional model",
+      "kimball",
+      "data vault",
+      "star schema",
+      "medallion"
+    ],
+    "data_governance": [
+      "data governance",
+      "lineage",
+      "data catalog(?:ue)?",
+      "unity catalog",
+      "purview"
+    ],
+    "data_quality": [
+      "data quality",
+      "data validation",
+      "observability",
+      "great expectations",
+      "data contracts?"
+    ],
+    "entity_resolution": [
+      "entity resolution",
+      "master data",
+      "\\bmdm\\b",
+      "record linkage",
+      "golden (?:record|source)"
+    ],
+    "rag_retrieval": [
+      "\\brag\\b",
+      "retrieval[- ]augmented",
+      "vector (?:db|database|store|search)",
+      "embeddings?"
+    ],
+    "document_extraction": [
+      "document (?:intelligence|extraction|parsing|processing)",
+      "\\bocr\\b",
+      "unstructured (?:data|documents)"
+    ]
+  },
+  "finance_knowledge": [
+    "deal_dd",
+    "fund_accounting",
+    "fund_lp_reporting",
+    "portfolio_kpis",
+    "regulatory_audit",
+    "valuation_returns"
+  ],
+  "agency_hints": [
+    "recruit",
+    "resourcing",
+    "talent",
+    "\\bsearch\\b",
+    "consult(?:ing|ants|ancy)",
+    "associates",
+    "\\bpartners\\b",
+    "\\bpeople\\b",
+    "staffing",
+    "selection",
+    "harnham",
+    "la fosse",
+    "burns sheehan",
+    "twentyai",
+    "oliver bernard",
+    "hays",
+    "robert half",
+    "michael page",
+    "\\bmorgan mckinley\\b",
+    "\\bnigel frank\\b",
+    "\\bjefferson frank\\b",
+    "\\bfrank group\\b",
+    "\\bharvey nash\\b",
+    "\\bmodis\\b",
+    "\\bakkodis\\b",
+    "\\bcwjobs\\b",
+    "tenth revolution",
+    "randstad",
+    "marks sattin",
+    "mcgregor boyall",
+    "oliver james",
+    "alexander lloyd",
+    "efinancialcareers",
+    "oscar technology",
+    "resource managers",
+    "\\bsrg\\b",
+    "intec select",
+    "\\bvanrath\\b",
+    "hamilton barnes",
+    "\\bglocomms\\b",
+    "\\bexecutive\\b"
+  ]
+}

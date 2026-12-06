@@ -1,0 +1,141 @@
+{
+  "_note": "Each query runs once per listed job type, UK-wide, every page (100 results per page). Add queries freely: they only cost API calls.",
+  "queries": [
+    {
+      "keywords": "private equity data",
+      "job_types": [
+        "contract",
+        "part_time",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "portfolio company data",
+      "job_types": [
+        "contract",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "PE backed data",
+      "job_types": [
+        "contract",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "fund reporting data",
+      "job_types": [
+        "contract",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "investor reporting data",
+      "job_types": [
+        "contract",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "buy and build data",
+      "job_types": [
+        "contract",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "real estate data engineer",
+      "job_types": [
+        "contract",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "proptech data",
+      "job_types": [
+        "contract",
+        "part_time",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "fintech data engineer",
+      "job_types": [
+        "contract",
+        "part_time",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "startup data engineer",
+      "job_types": [
+        "contract",
+        "part_time",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "founding data engineer",
+      "job_types": [
+        "contract",
+        "part_time",
+        "permanent"
+      ]
+    },
+    {
+      "keywords": "fractional data",
+      "job_types": [
+        "contract",
+        "part_time"
+      ]
+    },
+    {
+      "keywords": "head of data",
+      "job_types": [
+        "contract",
+        "part_time"
+      ]
+    },
+    {
+      "keywords": "data engineer",
+      "job_types": [
+        "contract",
+        "part_time"
+      ]
+    },
+    {
+      "keywords": "analytics engineer",
+      "job_types": [
+        "contract"
+      ]
+    },
+    {
+      "keywords": "data architect",
+      "job_types": [
+        "contract"
+      ]
+    },
+    {
+      "keywords": "databricks",
+      "job_types": [
+        "contract"
+      ]
+    },
+    {
+      "keywords": "AI engineer",
+      "job_types": [
+        "contract",
+        "part_time"
+      ]
+    },
+    {
+      "keywords": "LLM engineer",
+      "job_types": [
+        "contract",
+        "part_time",
+        "permanent"
+      ]
+    }
+  ]
+}

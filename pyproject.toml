@@ -1,0 +1,13 @@
+[project]
+name = "capital-markets-data-radar"
+version = "0.1.0"
+description = "Weekly view of data & AI demand across PE, portfolio companies, JVs and VC-backed startups, from UK job ads"
+requires-python = ">=3.9"
+dependencies = []   # standard library only for now
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

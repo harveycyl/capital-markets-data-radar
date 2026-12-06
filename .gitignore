@@ -1,0 +1,17 @@
+# secrets
+.env
+
+# raw API data: never committed (see docs/data-handling.md)
+data/
+
+# personal notes, plans and named reports
+private/
+reports/
+scan/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.DS_Store
