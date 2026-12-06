@@ -23,7 +23,7 @@ from radar.store import DETAILS, SEARCH, latest_run, seen_from_run  # noqa: E402
 from reed_client import API, get, load_key  # noqa: E402
 
 VERSION = "collector-0.2"
-DELAY_S = 0.6
+DELAY_S = 2.1   # ~1,700 calls/hour, under Reed's ~2,000/hour per-key limit
 JOB_TYPE_PARAM = {"contract": "contract", "part_time": "partTime", "permanent": "permanent"}
 
 

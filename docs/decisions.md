@@ -9,4 +9,5 @@
 | 2026-12-06 | Title "contract / interim / FTC / N months" overrides `contractType = Permanent` | Observed fixed-term and 6-month contracts labelled Permanent |
 | 2026-12-06 | Fixed v1 false positives: valuation⊂evaluation, waterfall methodology, talent/customer acquisition | Found by reading the top-scored ads of the first run |
 | 2026-12-06 | Public outputs carry no company names | Aggregates answer the market questions; naming employers adds little and sits awkwardly with the source's terms |
-| 2026-12-06 | Reed rate limit: none published, no rate-limit headers; ~500 calls at 0.6 s spacing ran with no throttling | Recorded so later runs can be sized; to be confirmed with Reed |
+| 2026-12-06 | Reed rate limit: none published and no rate-limit headers, but a per-key **hourly limit of ~2,000 requests** is enforced (403 after 1,999 calls in a rolling hour) | Found during the first full collection |
+| 2026-12-06 | Pace requests at 2.1 s (~1,700/hour); treat the quota 403 as "wait 5 min and retry", not as a bad key | A full collection (~80 search + ~3,500 detail calls) now spans ~2 hours instead of failing mid-run; later weekly runs only fetch new ads |
