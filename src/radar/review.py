@@ -61,6 +61,10 @@ def write_xlsx(path: Path, rows: list) -> None:
         ws.append([str(x) if i == 1 else x for i, x in enumerate(r)])  # job_id as text, never a number
     for c in ws[1]:
         c.font = Font(bold=True)
+    for (c,) in ws.iter_rows(min_row=2, min_col=COLUMNS.index("url") + 1, max_col=COLUMNS.index("url") + 1):
+        if c.value:
+            c.hyperlink = c.value
+            c.font = Font(color="0563C1", underline="single")
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
     last = len(rows) + 1
