@@ -5,8 +5,11 @@
     python3 collector/collect.py details   # resume: details for ads in the latest run that are not saved yet
 
 Raw responses are stored untouched with request metadata (no API key). data/ is git-ignored.
+Nothing is ever overwritten: a new job ID gets details/<id>.json; if a known ad's listing later
+changes (title, employer, pay or expiry), the new details are saved alongside as details/<id>@<run_ts>.json.
 """
 import datetime as dt
+import html
 import json
 import re
 import sys
@@ -19,10 +22,10 @@ from typing import Dict
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from radar.extract import extract  # noqa: E402
-from radar.store import DETAILS, SEARCH, latest_run, seen_from_run  # noqa: E402
+from radar.store import DETAILS, SEARCH, latest_detail, latest_run, seen_from_run  # noqa: E402
 from reed_client import API, get, load_key  # noqa: E402
 
-VERSION = "collector-0.2"
+VERSION = "collector-0.3"
 DELAY_S = 2.1   # ~1,700 calls/hour, under Reed's ~2,000/hour per-key limit
 JOB_TYPE_PARAM = {"contract": "contract", "part_time": "partTime", "permanent": "permanent"}
 
@@ -35,14 +38,37 @@ def now() -> str:
     return dt.datetime.utcnow().strftime("%Y%m%dT%H%M%S")
 
 
+FINGERPRINT = ("jobTitle", "employerName", "minimumSalary", "maximumSalary", "expirationDate")
+
+
+def fingerprint(ad: dict) -> tuple:
+    return tuple(" ".join(html.unescape(str(ad.get(k) or "")).split()) for k in FINGERPRINT)
+
+
+def needs_details(jid: int, listing: dict) -> str:
+    """'' if saved details still match the listing, else the file name to write ('<id>.json' or '<id>@<ts>.json')."""
+    p = latest_detail(jid)
+    if p is None:
+        return f"{jid}.json"
+    saved = json.loads(p.read_text())["response"]
+    return "" if fingerprint(saved) == fingerprint(listing) else "changed"
+
+
 def fetch_details(key: str, seen: Dict[int, dict], run_ts: str) -> int:
-    """Details for every unsaved ad, data/AI-relevant first. Stops after 5 consecutive failures (resume with `details`)."""
+    """Details for new ads and ads whose listing changed, data/AI-relevant first.
+    Stops after 5 consecutive failures (resume with `details`)."""
     DETAILS.mkdir(parents=True, exist_ok=True)
-    todo = sorted((not extract({**v["search"], "_hits": v["hits"]})["relevant"], jid)
-                  for jid, v in seen.items() if not (DETAILS / f"{jid}.json").exists())
-    print(f"unique ads: {len(seen)}; needing details: {len(todo)}", flush=True)
+    todo = []
+    for jid, v in seen.items():
+        name = needs_details(jid, v["search"])
+        if name:
+            name = f"{jid}@{run_ts}.json" if name == "changed" else name
+            todo.append((not extract({**v["search"], "_hits": v["hits"]})["relevant"], jid, name))
+    todo.sort()
+    n_changed = sum("@" in t[2] for t in todo)
+    print(f"unique ads: {len(seen)}; needing details: {len(todo)} (new {len(todo) - n_changed}, changed {n_changed})", flush=True)
     calls = fails = 0
-    for i, (_, jid) in enumerate(todo, 1):
+    for i, (_, jid, name) in enumerate(todo, 1):
         url = f"{API}/jobs/{jid}"
         try:
             status, body = get(url, key); calls += 1; fails = 0
@@ -53,8 +79,8 @@ def fetch_details(key: str, seen: Dict[int, dict], run_ts: str) -> int:
                 print("5 consecutive failures: stopping. Run `details` later to resume.", file=sys.stderr)
                 break
             continue
-        (DETAILS / f"{jid}.json").write_text(json.dumps({"meta": {"run_ts": run_ts, "request_url": url, "http_status": status,
-                                                                  "collector_version": VERSION}, "response": body}))
+        (DETAILS / name).write_text(json.dumps({"meta": {"run_ts": run_ts, "request_url": url, "http_status": status,
+                                                         "collector_version": VERSION}, "response": body}))
         if i % 100 == 0:
             print(f"  details {i}/{len(todo)}", flush=True)
         time.sleep(DELAY_S)

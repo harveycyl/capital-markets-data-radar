@@ -24,6 +24,15 @@ def latest_run() -> Path:
     return r[-1]
 
 
+def latest_detail(job_id: int) -> Optional[Path]:
+    """Newest saved details for an ad: <id>@<run_ts>.json versions win over the first <id>.json."""
+    versions = sorted(DETAILS.glob(f"{job_id}@*.json"))
+    if versions:
+        return versions[-1]
+    p = DETAILS / f"{job_id}.json"
+    return p if p.exists() else None
+
+
 def seen_from_run(run_dir: Path) -> Dict[int, dict]:
     """{job_id: {"search": payload, "hits": [[query, job_type], ...]}} for one run."""
     seen: Dict[int, dict] = {}
@@ -50,8 +59,8 @@ def load_features(run_dir: Optional[Path] = None) -> Tuple[List[dict], List[dict
     feats = []
     for jid, v in seen_from_run(run_dir).items():
         a = {**v["search"], "_hits": v["hits"]}
-        p = DETAILS / f"{jid}.json"
-        if p.exists():
+        p = latest_detail(jid)
+        if p is not None:
             det = json.loads(p.read_text())["response"]
             a.update({k: x for k, x in det.items() if x not in (None, "")}); a["_has_details"] = True
         feats.append(extract(a))
