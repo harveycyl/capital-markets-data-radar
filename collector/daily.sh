@@ -6,3 +6,5 @@ cd "$(dirname "$0")/.."
 mkdir -p data/logs
 log="data/logs/fetch-$(date +%Y%m%d-%H%M%S).log"
 /usr/bin/python3 collector/collect.py fetch > "$log" 2>&1
+# Refresh the rolling review sheet (private/review/review.xlsx); filled-in rows are kept.
+PYTHONPATH=src /usr/bin/python3 -m radar.review >> "$log" 2>&1
