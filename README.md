@@ -34,7 +34,7 @@ Design choices:
 
 - **Collect wide, decide later.** The API only shows live ads, so collection is the one step that can't be redone. Every page and every ad's full details are stored; all filtering happens afterwards and can be rerun over history.
 - **No LLMs, no ML, yet.** Every number traces back to a regex in a versioned rules file, with fixtures in `tests/`. That keeps the numbers explainable while the rules are being validated against hand labels.
-- **Standard library only.** Python 3.9+, nothing to install for the current stage.
+- **Standard library only.** Python 3.9+, nothing to install for collection; the optional review sheet uses `openpyxl`.
 
 Method, counting definitions and known false positives: [docs/method.md](docs/method.md).
 
@@ -47,6 +47,8 @@ python3 collector/collect.py details                  # resume details if a run 
 PYTHONPATH=src python3 -m radar.market_shape          # -> findings/<YYYY-MM>-snapshot.md
 python3 -m unittest discover -s tests                 # rule fixtures
 ```
+
+Daily runs: `collector/daily.sh` (fetch, then refresh the review sheet). To run it in Docker on a NAS or server, start from [collector/Dockerfile.example](collector/Dockerfile.example).
 
 ## Roadmap
 

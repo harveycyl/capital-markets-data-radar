@@ -1,0 +1,22 @@
+# Example runtime for collector/daily.sh on a NAS or any Docker host, scheduled once a day.
+# Copy to collector/Dockerfile (git-ignored) and adjust, the same way as .env.example -> .env:
+#   cp collector/Dockerfile.example collector/Dockerfile
+#   docker build -t radar-py collector/
+#   docker run --rm -v /path/to/pe-vc-contract-radar:/app radar-py      # from your scheduler (cron, DSM Task Scheduler)
+# The code, .env and data/ are mounted at /app, not copied in: a git pull updates the code without a rebuild.
+FROM python:3.12-slim
+
+# openpyxl is only for the review sheet (radar.review); the fetch itself is standard library only.
+RUN pip install --no-cache-dir openpyxl==3.1.5
+
+# Your timezone: run folders and log names are stamped with local time.
+ENV TZ=Europe/London \
+    PYTHON=python3 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+# Run as the host user that owns the mounted folder (run `id` on the host), so new files aren't owned by root.
+# USER 1000:1000
+
+WORKDIR /app
+CMD ["bash", "collector/daily.sh"]
