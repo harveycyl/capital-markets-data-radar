@@ -136,6 +136,14 @@
         "part_time",
         "permanent"
       ]
+    },
+    {
+      "keywords": "forward deployed engineer",
+      "job_types": [
+        "contract",
+        "part_time",
+        "permanent"
+      ]
     }
   ]
 }
