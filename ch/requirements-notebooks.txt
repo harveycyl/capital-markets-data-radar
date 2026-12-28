@@ -1,0 +1,4 @@
+# Runs ch/notebooks from VS Code on Databricks serverless compute (Python 3.12).
+databricks-connect==19.4.*
+ipykernel
+pandas

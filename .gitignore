@@ -10,6 +10,10 @@ private/
 reports/
 scan/
 
+# Databricks tooling: local workspace settings
+.databricks/
+.databrickscfg
+
 # python
 __pycache__/
 *.pyc
