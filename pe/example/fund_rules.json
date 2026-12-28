@@ -1,0 +1,9 @@
+{
+  "_note": "Example only: deliberately simplified. The real rules are private.",
+  "fund_word": "\\bfund\\b",
+  "fund_form": "\\blp\\b",
+  "legal_form": "limited partnership",
+  "not_a_holding": "^LP",
+  "same_firm": "\\b(fund|lp)\\b.*",
+  "min_tech_groups": 2
+}

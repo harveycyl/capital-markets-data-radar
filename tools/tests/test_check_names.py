@@ -19,8 +19,8 @@ LISTS = {
     "ch/private/inputs/target_fund.json": json.dumps({"label": "ZZQ", "search_terms": ["ZZQ Equity"], "owner_patterns": ["\\bzzq\\b"]}),
     "ch/private/inputs/target_portfolio.txt": "Fernbyte|Fern Labs;Tidewell\n",
     "ch/private/inputs/target_companies.json": json.dumps({"Mossgate": {"companies": ["99123456"]}}),
-    "shared/private/data/data_ads.jsonl": json.dumps({"employer": "Pinecrest Foods Ltd"}) + "\n",
-    "shared/private/data/employers.jsonl": json.dumps({"employer": "Pinecrest Foods", "company": "PINECREST FOODS LTD", "number": "99654321"}) + "\n",
+    "pe/private/data/data_ads.jsonl": json.dumps({"employer": "Pinecrest Foods Ltd"}) + "\n",
+    "pe/private/data/employers.jsonl": json.dumps({"employer": "Pinecrest Foods", "company": "PINECREST FOODS LTD", "number": "99654321"}) + "\n",
 }
 
 

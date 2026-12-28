@@ -2,8 +2,8 @@
 """Git clean filter: remove results from a notebook, so query output never reaches the public repo.
 
 Reads a notebook on stdin and writes it to stdout without outputs or run counts. The file on disk keeps its results.
-Set up once per clone (see ch/notebooks/.gitattributes):
-    git config filter.stripnotebook.clean "python3 ch/tools/strip_notebook.py"
+Set up once per clone (used by the .gitattributes in each notebooks folder):
+    git config filter.stripnotebook.clean "python3 tools/strip_notebook.py"
     git config filter.stripnotebook.required true
 """
 import json

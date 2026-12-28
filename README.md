@@ -29,15 +29,19 @@ Aggregate snapshots live in [`reed/findings/`](reed/findings/). They hold counts
 
 ## Layout
 
-Each source keeps everything it needs in its own top-level folder, and neither imports from the other. Code that joins them will be added only when it is needed.
+Each source keeps everything it needs in its own top-level folder, and neither imports from the other. `pe/` is where the two meet.
 
 ```
-reed/   collector, rules, src, tests, docs, findings
-ch/     notebooks, tools
-.env    API keys for every source (git-ignored)
+reed/    source 1, job ads: collector, rules, src, tests, docs, findings, notebooks
+ch/      source 2, Companies House: register, owners, events, tests, notebooks
+pe/      what joins them: private equity firms, their companies and the ads (being built)
+tools/   checks that run before anything is published
+.env     API keys for every source (git-ignored)
 ```
 
-Raw data, plans and named reports sit in git-ignored `private/` folders, so they appear in the code's paths but not on GitHub.
+Raw data, plans, named reports and the rules that recognise a fund sit in git-ignored `private/` folders, so they appear in the code's paths but not on GitHub. `pe/example/` shows the shape of a private file with simplified content.
+
+**No real names are published.** [`tools/check_names.py`](tools/check_names.py) runs on every commit and push, and blocks firm names, notebook results, keys and private files. It reads the names from private lists, and blocks if a list is missing.
 
 ## How the job-ad radar works
 
@@ -90,11 +94,20 @@ databricks auth login --host https://<your-workspace>.cloud.databricks.com --pro
 python3.12 -m venv ch/.venv
 ch/.venv/bin/pip install -r ch/requirements-notebooks.txt
 ch/.venv/bin/python -m ipykernel install --user --name radar-ch --display-name "Radar CH (Databricks)"
-git config filter.stripnotebook.clean "python3 ch/tools/strip_notebook.py"
+git config filter.stripnotebook.clean "python3 tools/strip_notebook.py"
 git config filter.stripnotebook.required true
 ```
 
-The notebook reads a filtered file from a Databricks volume. The script that prepares that file isn't published yet.
+The scripts need only the Python standard library:
+
+```bash
+python3 ch/register.py owners ch/private/data/psc                       # who controls UK companies, corporate owners only
+python3 ch/register.py tech ch/private/data/psc/<date> ch/private/data  # live technology companies
+python3 ch/owners.py down ch/private/data/psc/<date> <company number>   # everything a company controls
+python3 -m unittest discover -s ch/tests
+```
+
+The notebooks read these files from a Databricks volume, uploaded with the Databricks CLI.
 
 ## Roadmap
 

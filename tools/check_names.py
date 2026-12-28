@@ -63,8 +63,8 @@ SOURCES = {
     "ch/private/inputs/target_fund.json": fund,
     "ch/private/inputs/target_portfolio.txt": lines,
     "ch/private/inputs/target_companies.json": cases,
-    "shared/private/data/data_ads.jsonl": records("employer"),
-    "shared/private/data/employers.jsonl": records("employer", "company", "number"),
+    "pe/private/data/data_ads.jsonl": records("employer"),
+    "pe/private/data/employers.jsonl": records("employer", "company", "number"),
 }
 ALLOW = "pe/private/inputs/allowed_names.txt"       # names that are fine in public, such as the job board itself
 
