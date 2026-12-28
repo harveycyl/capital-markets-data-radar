@@ -24,6 +24,7 @@ from deals import SHELL, SHELL_AGE, ESTABLISHED, days  # noqa: E402
 
 NOTES = "## My notes"
 REGISTER_START = "2016-06-30"     # the register opened in April 2016, so dates up to here are often just the first filing
+MOST = 15               # earlier purchases shown on a page
 RECENT = 183            # days a new investment counts as fresh
 DATA_JOB = re.compile(r"\b(data|analytics?|ai|ml|bi|machine learning|reporting|insights?)\b", re.I)
 LARGE = 5000            # £m
@@ -191,6 +192,22 @@ def habits(groups, own):
     return out
 
 
+def earlier(groups, since):
+    """Purchases before the 12-month window, newest first: [(date, group, company number, buyer)]. An older company that came straight under the firm or one of its shells."""
+    out = []
+    for g in groups:
+        for n, r in g.rows.items():
+            above = g.parents(n)
+            if REGISTER_START < r["since"] < since and r["name"] and not g.shell(n) and (days(r["created"], r["since"]) or 0) >= ESTABLISHED and (not above or any(map(g.shell, above))):
+                out.append((r["since"], g, n, next((nice(o["owner"]) for o in g.owners[n] if o["since"] == r["since"]), "not shown")))
+    return sorted(out, key=lambda x: (x[0], x[2]), reverse=True)
+
+
+def owned(rows):
+    """The list on the firm's website, as it is written there."""
+    return ["", f"## Its companies: {len(rows)}", "", "The list on its website.", ""] + [f"- {r['company']}" + (f" (FKA {r['formerly']})" if r["formerly"] else "") for r in rows]
+
+
 def band(f):
     return next((name for name, least, _ in BANDS if f["gbp_m"] >= least), NO_SIZE) if f["gbp_m"] is not None else NO_SIZE
 
@@ -275,7 +292,7 @@ UNKNOWN = "not looked up yet"
 HIDDEN = "The register shows only part of this firm, so there is probably more"
 
 
-def page(f, groups, own, unclear, runs, announced=()):
+def page(f, groups, own, unclear, runs, announced=(), portfolio=()):
     since, built = runs["since"], runs["built"]
     active = sorted((g for g in groups if g.deals or g.jobs), key=lambda g: (-g.points, g.name))
     bought = [d for g in groups for d in g.bought]
@@ -294,16 +311,21 @@ def page(f, groups, own, unclear, runs, announced=()):
                 f"- **Its companies, by industry code:** {parts or 'not known'}",
                 f"- **Data or AI people of its own:** {f['data_people'] or UNKNOWN}",
                 f"- **Where to look:** {who}", ""]
-    out += [f"**{plural(len(bought), 'purchase')} in 12 months" + (f"**, the latest on {day(max(d['date'] for d in bought))}: {', '.join(kinds)}." if bought else "**.")]
+    before = earlier(groups, since)
+    total = len(bought) + len(before)
+    last = max([(d["date"], nice(d["company"])) for d in bought] + [(d, nice(g.rows[n]["name"])) for d, g, n, _ in before], default=None)
+    out += [f"**{plural(total, 'purchase')}** found in its structure" + (f", the latest on {day(last[0])} ({last[1]}). In the past 12 months: {len(bought)}" + (f" ({', '.join(kinds)})" if bought else "") if last else "") + "."]
     if f["note"]:
         out += ["", f["note"].rstrip(".") + "."]
     reasons = firm_why(f, groups, built, announced)
     out += ["", "## Activity", ""] + ([f"- {w[0].upper() + w[1:]}" for _, w in reasons] or ["- Nothing in the register right now"]) + ([f"- {HIDDEN}"] if unclear else [])
     out += ["", "## How it buys", ""] + [f"- {h}" for h in habits(groups, own)]
-    out += ["", "## Companies worth a look", ""]
+    if before or bought:
+        out += ["- Who did the buying each time is under Purchases"]
     looks = [[f"[{g.name}]({REGISTER}{g.main['number']})", g.sector, "; ".join(r for _, r in g.reasons)] for g in active if g.points][:10]
     looks += [[f"[{nice(g.waiting[0]['company'])}]({REGISTER}{g.waiting[0]['number']})", "new shell", f"set up {day(g.waiting[0]['date'])}, nothing bought yet"] for g in active if g.waiting]
-    out += [table(["Company", "Business", "Why"], looks) if looks else "Nothing in the past 12 months."]
+    if looks:
+        out += ["", "## Companies worth a look", "", table(["Company", "Business", "Why"], looks)]
     joint = shared(f, groups, own) if large(f) else []
     if joint:
         out += ["", "## Joint ventures", "", "Companies with a second owner from outside the firm.", "", table(["Company", "Business", "Other owner"], [joint_row(*x) for x in joint])]
@@ -313,9 +335,14 @@ def page(f, groups, own, unclear, runs, announced=()):
     if bought:
         out += ["", "## Purchases", "", table(["Date", "Company", "Kind", "Bought by", "Gave up control"], [[day(d["date"]), nice(d["company"]), d["kind"], nice(d["buyer"]), d["gave_up_control"]]
                 for d in sorted(bought, key=lambda d: d["date"], reverse=True)])]
+    if before:
+        out += ["", "## Earlier purchases" if bought else "## Purchases", "", f"Before {day(since)}" + (f": the latest {MOST} of {len(before)}." if len(before) > MOST else "."), "",
+                table(["Date", "Company", "Bought by"], [[day(d), f"[{nice(g.rows[n]['name'])}]({REGISTER}{n})", who] for d, g, n, who in before[:MOST]])]
     jobs = sorted({(s["date"], nice(s["company"]), s["what"], s["link"]) for g in groups for s in g.jobs}, reverse=True)
     if jobs:
         out += ["", "## Job ads", ""] + [f"- {day(d)}: [{w}]({u}), {c}" for d, c, w, u in jobs]
+    if portfolio:
+        out += owned(portfolio)
     out += ["", "## How sure", ""] + ([f"- How we know it's private equity: {f['evidence'] or UNKNOWN}"] if f["status"] == "confirmed PE" else [])
     out += [f"- Purchases backed up by someone else giving up control: {checked} of {len(bought)}"] if bought else []
     if unclear:
@@ -435,7 +462,7 @@ def write(db, folder, wording=None):
     read = lambda q: [dict(r) for r in con.execute(q)]  # noqa: E731
     by = {}
     for t, q in (("holdings", "select * from holdings where link = 'register'"), ("owners", "select * from owners"), ("deals", "select * from deals"),
-                 ("signals", "select * from signals"), ("vehicles", "select * from vehicles")):
+                 ("signals", "select * from signals"), ("vehicles", "select * from vehicles"), ("portfolio", "select * from portfolio")):
         by[t] = defaultdict(list)
         for r in read(q):
             by[t][r["firm"]].append(r)
@@ -457,7 +484,7 @@ def write(db, folder, wording=None):
         own = {v["number"] for v in by["vehicles"][name]}
         announced = [s for s in by["signals"][name] if s["kind"] == "announced deal"]
         unclear = sum(v["link"] == "inferred" for v in by["vehicles"][name])
-        save(folder / "funds" / f"{slug(name)}.md", reword(page(f, groups, own, unclear, runs, announced), words))
+        save(folder / "funds" / f"{slug(name)}.md", reword(page(f, groups, own, unclear, runs, announced, by["portfolio"][name]), words))
         if f["status"] == "confirmed PE":
             ranked.append((f, groups, firm_why(f, groups, runs["built"], announced), unclear, announced, own))
     ranked.sort(key=lambda x: (-sum(p for p, _ in x[2]), x[0]["name"]))

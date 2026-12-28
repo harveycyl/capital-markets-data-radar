@@ -6,6 +6,7 @@
 data
 
 # personal notes, plans and named reports
+/TODO.md
 private/
 reports/
 scan/

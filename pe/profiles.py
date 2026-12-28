@@ -9,7 +9,8 @@
     python3 pe/profiles.py names                                              # rewrite the list used by tools/check_names.py
 
 Reads pe/private/inputs/: firms.csv (firms I know), funds.csv (fund sizes and what each firm says it invests in, with sources), vehicles.csv (entities that don't carry the firm's name),
-portfolio/<firm>.txt (company names from a firm's website), announced.csv (deals I read about) and exclusions.txt (never report these).
+portfolio/<firm>.csv (the company list on a firm's website: company, formerly), announced.csv (deals I read about),
+company_names.csv (number, name, created: closed companies the register file no longer names) and exclusions.txt (never report these).
 Everything it writes stays in pe/private/, which Git ignores.
 
 Build makes a new file and swaps it in, so a failed run leaves the old database as it was. Kept from the old one:
@@ -53,6 +54,7 @@ create table deals (firm text, kind text, date text, number text, company text, 
     buyer_created text, sellers text, gave_up_control text, tech int, first_seen text, primary key (firm, number, date));
 create table signals (firm text, kind text, date text, number text, company text, what text, link text);
 create table actions (date text, firm text, company text, what text);
+create table portfolio (firm text, company text, formerly text);
 create table runs (built text, register text, since text, firms int, deals int);
 """
 
@@ -188,6 +190,16 @@ def candidates(register, forms, rules, known, since, excluded):
     return out
 
 
+def portfolios(paths):
+    """{firm: the companies on its website}"""
+    return {f.stem: [r for r in rows_of(f) if r["company"]] for f in sorted((paths.inputs / "portfolio").glob("*.csv"))}
+
+
+def portfolio_names(rows):
+    """Every name, old and new: 'Acme and Bolt' in formerly is two names."""
+    return [n.strip() for r in rows for n in [r["company"], *re.split(r", | and ", r.get("formerly") or "")] if n.strip()]
+
+
 def by_portfolio(register, names):
     """Companies whose name matches one on a firm's website. A name match alone can be the wrong company."""
     want = {core(n) for n in names if len(core(n)) > 4}
@@ -241,6 +253,8 @@ def build(folder, companies_file, paths, today=None, check=check_live):
         print("Note: inputs/exclusions.txt is missing or empty, so nothing is left out.")
     register, forms = read_register(folder, companies_file)
     excluded = {n for n in register.up if n.lower() in skip or any(s in register.name(n).lower() for s in skip if not s.isdigit())} if skip else set()
+    for r in rows_of(paths.inputs / "company_names.csv"):
+        register.companies.setdefault(r["number"], (r["name"], r["created"], []))
     old = kept(paths.db)
 
     done = []                                               # (firm row, own, held, deals)
@@ -283,9 +297,10 @@ def build(folder, companies_file, paths, today=None, check=check_live):
                             left.get((d["company"], d["date"]), ""),
                             max(map(tech, [d["company"], *d["also"]])), old["deals"].get((name, d["company"], d["date"]), today)))
             total += len(found)
-        for file in sorted((paths.inputs / "portfolio").glob("*.txt")):
-            names = [n for line in lines_of(file) for n in re.split(r"[;|]", line)]
-            con.executemany("insert into holdings values (?,?,?,?,?,?,?,?,?,?)", [(file.stem, 0, n, register.name(n), "", register.created(n), tech(n), "same name as on its website, unchecked", sector(n), field(n))
+        for firm, rows in portfolios(paths).items():
+            con.executemany("insert into portfolio values (?,?,?)", [(firm, r["company"], r["formerly"]) for r in rows])
+            names = portfolio_names(rows)
+            con.executemany("insert into holdings values (?,?,?,?,?,?,?,?,?,?)", [(firm, 0, n, register.name(n), "", register.created(n), tech(n), "same name as on its website, unchecked", sector(n), field(n))
                             for n in by_portfolio(register, names) if n not in excluded])
         add_signals(con, paths, firms)
         con.executemany("insert into actions values (?,?,?,?)", old["actions"])
@@ -323,7 +338,7 @@ def write_names(paths):
                             "select number from holdings") for r in con.execute(q)}
     con.close()
     names |= {r["employer"] for r in rows_of(paths.ads)}
-    names |= {n.strip() for f in (paths.inputs / "portfolio").glob("*.txt") for line in lines_of(f) for n in re.split(r"[;|]", line)}
+    names |= {n for rows in portfolios(paths).values() for n in portfolio_names(rows)}
     names |= {x for x in lines_of(paths.inputs / "exclusions.txt")}
     names = sorted({" ".join(n.replace("#", " ").split()) for n in names if n} - {""})
     paths.names.write_text(f"# Written by pe/profiles.py on {dt.date.today()}. Don't edit: add names to inputs/known_names.txt.\n" + "\n".join(names) + "\n")
@@ -360,7 +375,7 @@ def export(paths, folder):
     Path(folder).mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(f"file:{paths.db}?mode=ro&immutable=1", uri=True)
     con.row_factory = sqlite3.Row
-    for table in ("firms", "vehicles", "holdings", "owners", "deals", "signals", "runs"):
+    for table in ("firms", "vehicles", "holdings", "owners", "deals", "signals", "portfolio", "runs"):
         rows = [dict(r) for r in con.execute(f"select * from {table}")]
         (Path(folder) / f"{table}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
         print(f"{table}: {len(rows)}")

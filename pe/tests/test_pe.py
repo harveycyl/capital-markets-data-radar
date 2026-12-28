@@ -105,7 +105,7 @@ class Profiles(unittest.TestCase):
             (self.paths.private / d).mkdir(parents=True)
         (self.paths.inputs / "firms.csv").write_text("name,status,watch,found_by,pattern,evidence,website,note\nLarkmoor,confirmed PE,yes,added by me,^larkmoor\\b,,,\n")
         self.paths.rules.write_text((HERE / "example" / "fund_rules.json").read_text())
-        (self.paths.inputs / "portfolio" / "Larkmoor.txt").write_text("Zemblowe;Nothing Like It\n")
+        (self.paths.inputs / "portfolio" / "Larkmoor.csv").write_text("company,formerly\nNew Name,Zemblowe and Other Name\nNothing Like It,\n")
         self.paths.employers.write_text(json.dumps({"employer": "Riverton", "number": "00000012"}) + "\n")
         self.paths.ads.write_text(json.dumps({"employer": "Riverton", "title": "Data Engineer", "posted": "05/12/2025", "url": "u"}) + "\n")
         (self.paths.inputs / "announced.csv").write_text("firm,date,company,what,link\nLarkmoor,2026-05-01,Quillon,agreed to buy Quillon,u\n")
@@ -222,6 +222,22 @@ class Profiles(unittest.TestCase):
         (self.paths.inputs / "funds.csv").write_text("firm,gbp_m\nMistyped,700\n")
         with self.assertRaises(SystemExit):
             self.build()
+
+    def test_the_page_shows_the_whole_portfolio_with_old_names(self):
+        text = "\n".join(pages.owned([{"company": "New Name", "formerly": "Zemblowe"}, {"company": "Nothing Like It", "formerly": ""}]))
+        self.assertIn("## Its companies: 2", text)
+        self.assertIn("- New Name (FKA Zemblowe)\n- Nothing Like It", text)
+        self.assertEqual(P.portfolio_names([{"company": "A", "formerly": "B, C and D"}]), ["A", "B", "C", "D"])
+
+    def test_purchases_before_the_window_are_shown_but_companies_set_up_by_the_firm_are_not(self):
+        def group(rows, owners):
+            blank = {"sector": "", "field": "", "tech": 0}
+            return pages.Group("Larkmoor", [{**blank, "number": n, "name": name, "since": since, "created": made} for n, name, since, made in rows], owners, [], [], "2026-06-01")
+        owner = {"owner": "Larkmoor Abroad Inc", "owner_number": "", "since": "2024-03-01", "ended": ""}
+        found = pages.earlier([group([("1", "OLD SHOP LIMITED", "2024-03-01", "2001-01-01")], {"1": [owner]}),
+                               group([("2", "NEW ARM LIMITED", "2024-03-01", "2024-02-01")], {}),
+                               group([("3", "RECENT LIMITED", "2026-03-01", "2001-01-01")], {})], "2025-06-01")
+        self.assertEqual([(d, n, who) for d, _, n, who in found], [("2024-03-01", "1", "Larkmoor Abroad Inc")])
 
     def test_my_wording_changes_the_facts_but_not_my_notes(self):
         self.build()
