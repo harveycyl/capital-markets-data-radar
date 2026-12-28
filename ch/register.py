@@ -3,11 +3,12 @@
 
     python3 ch/register.py owners <output_folder>                   # who controls UK companies: corporate owners only
     python3 ch/register.py tech <register_folder> <output_folder>   # live technology companies with a corporate owner
+    python3 ch/register.py companies <register_folder> <output_folder>   # the same for every industry
 
 Keep the output folders git-ignored. Both files come in zip parts; each original is deleted as soon as it is filtered.
 `owners`  about 33 parts -> <output_folder>/<date>/partNN.jsonl.gz. Records of individual people are not kept.
           Finished parts are skipped on a rerun.
-`tech`    about 7 parts -> <output_folder>/tech_companies_<date>.jsonl.gz: number, name, industry codes, incorporation
+`tech`    about 7 parts -> <output_folder>/tech_companies_<date>.jsonl.gz (or all_companies_<date>.jsonl.gz): number, name, industry codes, incorporation
           date and accounts type. The ownership register has no industry codes; this list does.
 """
 import collections
@@ -91,7 +92,7 @@ def controlled(part):
         return {r["company_number"] for r in map(json.loads, f) if not r["data"].get("ceased_on")}
 
 
-def tech_part(name, wanted):
+def tech_part(name, wanted, every=False):
     seen, kept = 0, []
     with tempfile.TemporaryDirectory() as tmp:
         z = Path(tmp) / name
@@ -106,14 +107,14 @@ def tech_part(name, wanted):
                         if r["CompanyNumber"] not in wanted or not r["CompanyStatus"].startswith("Active"):
                             continue
                         sic = [r[f"SICCode.SicText_{i}"] for i in range(1, 5) if r[f"SICCode.SicText_{i}"]]
-                        if any(TECH.match(s) for s in sic):
+                        if every or any(TECH.match(s) for s in sic):
                             kept.append({"number": r["CompanyNumber"], "name": r["CompanyName"], "sic": sic,
                                          "incorporated": r["IncorporationDate"], "accounts": r["Accounts.AccountCategory"]})
     print(f"{name}: {seen:,} companies, kept {len(kept):,}", flush=True)
     return seen, kept
 
 
-def tech(register, folder):
+def tech(register, folder, every=False):
     page = urllib.request.urlopen(SITE + "en_output.html", timeout=30).read().decode()
     names = sorted(set(re.findall(r"(BasicCompanyData-(\d{4}-\d\d-\d\d)-part(\d+)_(\d+)\.zip)", page)), key=lambda m: int(m[2]))
     if not names or len(names) != int(names[0][3]) or len({m[1] for m in names}) != 1:
@@ -122,8 +123,8 @@ def tech(register, folder):
     with ThreadPoolExecutor(PARALLEL) as pool:
         wanted = set().union(*pool.map(controlled, parts))
         print(f"companies with a corporate owner: {len(wanted):,}", flush=True)
-        done = list(pool.map(lambda m: tech_part(m[0], wanted), names))
-    out = Path(folder) / f"tech_companies_{names[0][1]}.jsonl.gz"
+        done = list(pool.map(lambda m: tech_part(m[0], wanted, every), names))
+    out = Path(folder) / f"{'all' if every else 'tech'}_companies_{names[0][1]}.jsonl.gz"
     out.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(out, "wt") as g:
         for _, kept in done:
@@ -134,7 +135,7 @@ def tech(register, folder):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "owners":
         owners(sys.argv[2])
-    elif len(sys.argv) == 4 and sys.argv[1] == "tech":
-        tech(*sys.argv[2:])
+    elif len(sys.argv) == 4 and sys.argv[1] in ("tech", "companies"):
+        tech(*sys.argv[2:], every=sys.argv[1] == "companies")
     else:
         sys.exit(__doc__)

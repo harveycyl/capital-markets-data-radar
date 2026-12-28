@@ -14,11 +14,11 @@ Blocks: a listed name, a notebook with results, a value from .env, a Databricks 
 Warns:  a listed name that is also an ordinary word or very short, because it is often a coincidence.
 Can't:  recognise a name that isn't on a list yet.
 """
-import csv
 import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,87 +31,91 @@ HOOKS = {"pre-commit": "--staged", "commit-msg": '--message "$1"', "pre-push": "
 
 # ---------- the private lists ----------
 
-def firm_rules(path):
-    with open(path, newline="") as f:
-        rows = list(csv.DictReader(f))
-    return [r["firm"] for r in rows], [r["pattern"] for r in rows]
-
-
-def fund(path):
-    d = json.loads(path.read_text())
-    return [d["label"], *d["search_terms"]], d["owner_patterns"]
-
-
-def cases(path):
-    d = json.loads(path.read_text())
-    return list(d) + [n for c in d.values() for n in c["companies"]], []
+SOURCES = [
+    "pe/private/names.txt",                 # written by pe/profiles.py from the database
+    "pe/private/inputs/known_names.txt",    # names met since then, added by hand
+]
+ALLOW = "pe/private/inputs/allowed_names.txt"       # names that are fine in public, such as the job board itself
+OLD = 14                                    # days before a stale names.txt is worth a warning
+WORD = re.compile(r"[A-Za-z0-9]+")
+GAP = re.compile(r"(?!\.\s)[\s_\-&'’()./]{1,3}")     # what may sit between two words of one name
 
 
 def lines(path):
-    """One name per line; # starts a comment; ; and | also separate names."""
-    text = "\n".join(l.split("#")[0] for l in path.read_text().splitlines())
-    return [n.strip() for n in re.split(r"[\n;|]", text)], []
-
-
-def records(*fields):
-    return lambda path: ([r[f] for r in map(json.loads, path.read_text().splitlines()) for f in fields if r.get(f)], [])
-
-
-SOURCES = {
-    "pe/private/inputs/known_names.txt": lines,
-    "ch/private/inputs/firms.csv": firm_rules,
-    "ch/private/inputs/target_fund.json": fund,
-    "ch/private/inputs/target_portfolio.txt": lines,
-    "ch/private/inputs/target_companies.json": cases,
-    "pe/private/data/data_ads.jsonl": records("employer"),
-    "pe/private/data/employers.jsonl": records("employer", "company", "number"),
-}
-ALLOW = "pe/private/inputs/allowed_names.txt"       # names that are fine in public, such as the job board itself
+    """One name per line; # starts a comment."""
+    return [n for n in (l.split("#")[0].strip() for l in path.read_text().splitlines()) if n]
 
 
 class Names:
-    """Two sets of patterns: `block` for clear matches, `warn` for names that are ordinary words or very short."""
+    """Finds listed names word by word, so ten thousand names cost no more than ten.
 
-    def __init__(self, names, patterns=(), allowed=(), words=()):
-        allowed = {a.lower() for a in allowed if a}
-        block, warn = set(), set()
-        for full in {" ".join(n.split()) for n in names if n and len(n.strip()) > 1}:
+    A name made only of ordinary words counts when it is written with capitals. A single ordinary word or a very
+    short one ("Button", "QZ") is only a warning, and only in the spelling the list uses.
+    """
+
+    def __init__(self, names, allowed=(), words=()):
+        self.words = words
+        self.allowed = {self.key(a) for a in allowed}
+        self.block, self.warn, self.start = set(), set(), {}
+        for full in {" ".join(n.split()) for n in names}:
             core = full
             while SUFFIX.search(core):
                 core = SUFFIX.sub("", core)
-            if {full.lower(), core.lower()} & allowed:
-                continue
-            if full != core:
-                block.add(full)
-            weak = " " not in core and (len(core) < 4 or core.lower() in words)
-            (warn if weak else block).add(core)
-        self.block = self._any(block, re.I, patterns)
-        self.warn = self._any(warn, 0)               # capitals must match, or "button" would warn everywhere
-        self.count = len(block | warn)
+            if not {self.key(full), self.key(core)} & self.allowed:
+                for name in {full, core}:
+                    self.add(name)
+        self.count = len(self.block) + len(self.warn)
 
     @staticmethod
-    def _any(names, flags, patterns=()):
-        parts = [r"(?<![A-Za-z0-9])" + r"[\s_-]+".join(map(re.escape, re.split(r"[\s_-]+", n))) + r"(?![A-Za-z0-9])"
-                 for n in sorted(names, key=lambda n: (-len(n), n))]
-        parts += [f"(?:{p})" for p in patterns]
-        return re.compile("|".join(parts), flags) if parts else re.compile(r"(?!)")
+    def key(name):
+        return tuple(w.lower() for w in WORD.findall(name))
+
+    def ordinary(self, word):
+        """In the dictionary, allowing for plurals and endings, which it leaves out."""
+        return any(w in self.words for w in (word, re.sub("s$", "", word), re.sub("es$", "", word), re.sub("(ing|ed)$", "", word), re.sub("(ing|ed)$", "e", word)))
+
+    def add(self, name):
+        key = self.key(name)
+        if len(key) == 1 and (len(key[0]) < 4 or self.ordinary(key[0])):
+            if not (name.isupper() and len(name) > 3 or name.isdigit()):         # the register writes everything in capitals: that spelling says nothing
+                self.warn.add(name)
+        elif key:
+            self.block.add(key)
+            self.start.setdefault(key[0], set()).add(len(key))
+
+    def find(self, line):
+        """(clear matches, possible matches)"""
+        found = list(WORD.finditer(line))
+        low = [w[0].lower() for w in found]
+        clear, unsure = [], []
+        for i, w in enumerate(found):
+            for n in sorted(self.start.get(low[i], ()), reverse=True):
+                run = found[i:i + n]
+                if tuple(low[i:i + n]) in self.block and all(GAP.fullmatch(line, a.end(), b.start()) for a, b in zip(run, run[1:])):
+                    if all(self.ordinary(x[0].lower()) for x in run) and not all(x[0][0].isupper() or x[0][0].isdigit() for x in run):
+                        continue
+                    clear.append(line[w.start():run[-1].end()])
+                    break
+            else:
+                if w[0] in self.warn:
+                    unsure.append(w[0])
+        return clear, unsure
 
 
 def load(root=ROOT):
     missing = [s for s in SOURCES if not (root / s).is_file()]
     if missing:
-        raise SystemExit("BLOCKED: can't check for real names, because these private lists are missing or out of reach:\n  "
-                         + "\n  ".join(missing))
-    names, patterns = [], []
-    for source, read in SOURCES.items():
-        n, p = read(root / source)
-        if not any(n):
-            raise SystemExit(f"BLOCKED: the private list {source} is empty.")
-        names += n
-        patterns += p
-    allowed = lines(root / ALLOW)[0] if (root / ALLOW).is_file() else []
-    words = {w for w in WORDS.read_text().lower().split()} if WORDS.is_file() else set()
-    return Names(names, patterns, allowed, words)
+        raise SystemExit("BLOCKED: can't check for real names, because these private lists are missing:\n  " + "\n  ".join(missing)
+                         + "\nnames.txt is made by: python3 pe/profiles.py names")
+    names = [lines(root / s) for s in SOURCES]
+    if not names[0]:
+        raise SystemExit(f"BLOCKED: the private list {SOURCES[0]} is empty.")
+    age = (time.time() - (root / SOURCES[0]).stat().st_mtime) / 86400
+    if age > OLD:
+        print(f"  warning  the list of names is {age:.0f} days old; newer firms may be missing from it", file=sys.stderr)
+    allowed = lines(root / ALLOW) if (root / ALLOW).is_file() else []
+    words = set(WORDS.read_text().lower().split()) if WORDS.is_file() else set()
+    return Names(names[0] + names[1], allowed, words)
 
 
 def secrets(root=ROOT):
@@ -126,10 +130,9 @@ def look(where, text, names, keys):
     """Problems and warnings in one piece of text. Secrets are never printed."""
     bad, unsure = [], []
     for n, line in enumerate(text.splitlines(), 1):
-        for m in names.block.finditer(line):
-            bad.append(f"{where}:{n}  name: {m[0]}")
-        for m in names.warn.finditer(line):
-            unsure.append(f"{where}:{n}  maybe a name: {m[0]}")
+        clear, maybe = names.find(line)
+        bad += [f"{where}:{n}  name: {m}" for m in clear]
+        unsure += [f"{where}:{n}  maybe a name: {m}" for m in maybe]
         if WORKSPACE.search(line):
             bad.append(f"{where}:{n}  Databricks workspace address")
         if any(k in line for k in keys):

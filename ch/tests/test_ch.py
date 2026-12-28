@@ -57,6 +57,20 @@ class Register(unittest.TestCase):
         self.assertEqual((got["records"], got["kept"]), (2, 1))
         self.assertNotIn("A Person", text)
 
+    def test_company_list_keeps_live_owned_companies_and_every_industry_on_request(self):
+        head = "CompanyName, CompanyNumber,CompanyStatus,IncorporationDate,Accounts.AccountCategory," + ",".join(f"SICCode.SicText_{i}" for i in range(1, 5))
+        rows = ["SOFT LTD,00000001,Active,01/02/2020,SMALL,62012 - Software,,,", "FOOD LTD,00000002,Active,01/02/2020,SMALL,56101 - Restaurants,,,",
+                "GONE LTD,00000003,Liquidation,01/02/2020,SMALL,62012 - Software,,,", "FREE LTD,00000004,Active,01/02/2020,SMALL,62012 - Software,,,"]
+
+        def fetch(name, dest):
+            with zipfile.ZipFile(dest, "w") as z:
+                z.writestr("x.csv", "\n".join([head, *rows]))
+        real, register.fetch = register.fetch, fetch
+        self.addCleanup(setattr, register, "fetch", real)
+        wanted = {"00000001", "00000002", "00000003"}
+        for every, want in ((False, ["SOFT LTD"]), (True, ["SOFT LTD", "FOOD LTD"])):
+            self.assertEqual([k["name"] for k in register.tech_part("c.zip", wanted, every)[1]], want)
+
 
 if __name__ == "__main__":
     unittest.main()

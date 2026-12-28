@@ -13,14 +13,9 @@ sys.path.insert(0, str(TOOLS))
 import check_names as cn  # noqa: E402
 
 LISTS = {
+    "pe/private/names.txt": "# written by the database\nOAKVANE LIMITED\nZZQ Equity\nFernbyte\nFERN LABS LTD\nPINECREST FOODS LTD\n99123456\nPurple Teapot\nMARKET LIMITED\nKEYS LTD\n",
     "pe/private/inputs/known_names.txt": "Larkmoor Capital  # invented\nButton\nQZ Limited\nHarbour Light Ltd\nGreenlisted Search\n",
     "pe/private/inputs/allowed_names.txt": "Greenlisted Search\n",
-    "ch/private/inputs/firms.csv": "firm,kind,pattern\nOakvane,PE,\\boakvane\\b\n",
-    "ch/private/inputs/target_fund.json": json.dumps({"label": "ZZQ", "search_terms": ["ZZQ Equity"], "owner_patterns": ["\\bzzq\\b"]}),
-    "ch/private/inputs/target_portfolio.txt": "Fernbyte|Fern Labs;Tidewell\n",
-    "ch/private/inputs/target_companies.json": json.dumps({"Mossgate": {"companies": ["99123456"]}}),
-    "pe/private/data/data_ads.jsonl": json.dumps({"employer": "Pinecrest Foods Ltd"}) + "\n",
-    "pe/private/data/employers.jsonl": json.dumps({"employer": "Pinecrest Foods", "company": "PINECREST FOODS LTD", "number": "99654321"}) + "\n",
 }
 
 
@@ -73,13 +68,13 @@ class CheckNames(unittest.TestCase):
         self.assertIn(why, r.stdout)
 
     def test_names_are_blocked_however_they_are_written(self):
-        for text in ("Larkmoor Capital", "LARKMOOR CAPITAL LLP", "larkmoor-capital.html", "larkmoor_capital", "owned by Oakvane.", "zzq",
-                     "Fern  Labs", "Pinecrest Foods", "QZ Limited", "Harbour Light", "no. 99123456", "99654321"):
+        for text in ("Larkmoor Capital", "LARKMOOR CAPITAL LLP", "larkmoor-capital.html", "larkmoor_capital", "owned by Oakvane.", "zzq equity",
+                     "Fern  Labs", "Pinecrest Foods", "QZ Limited", "Harbour Light", "no. 99123456", "Purple Teapot", "Market Limited"):
             with self.subTest(text):
                 self.blocked(self.commit("a.md", text + "\n"), "BLOCKED")
 
     def test_ordinary_text_passes(self):
-        for text in ("press the button", "Larkmoor", "a harbour with light", "Greenlisted Search", "zzqx", "199123456"):
+        for text in ("press the button", "Larkmoor", "a harbour with light", "Greenlisted Search", "zzqx", "199123456", "a purple teapot", "the Market", "API keys", "Fern. Labs"):
             with self.subTest(text):
                 r = self.commit("a.md", text + "\n")
                 self.assertEqual(r.returncode, 0, r.stdout)
@@ -115,8 +110,8 @@ class CheckNames(unittest.TestCase):
         self.blocked(self.run_(["git", "commit", "-qm", "x"]), "Oakvane")
 
     def test_missing_list_blocks(self):
-        (self.repo / "ch/private/inputs/firms.csv").unlink()
-        self.blocked(self.commit("a.md", "fine\n"), "missing or out of reach")
+        (self.repo / "pe/private/names.txt").unlink()
+        self.blocked(self.commit("a.md", "fine\n"), "lists are missing")
 
     def test_missing_tool_blocks(self):
         (self.repo / "tools/check_names.py").unlink()

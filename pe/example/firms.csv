@@ -1,0 +1,3 @@
+name,status,watch,found_by,pattern,evidence,website,note
+Larkmoor Capital,confirmed PE,yes,added by me,^larkmoor\b,own website read 2026-12-28,https://larkmoor.example,Invented firm
+Tidewell Partners,rejected,no,Bidco search,^tidewell\b,own website read 2026-12-28,https://tidewell.example,Invented firm: a property fund
