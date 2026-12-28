@@ -1,4 +1,4 @@
-"""Read saved raw Reed responses (data/raw/) into merged ads. Raw data is never committed."""
+"""Read saved raw Reed responses (private/data/raw/) into merged ads. Raw data is never committed."""
 import json
 import os
 from pathlib import Path
@@ -7,7 +7,7 @@ from typing import Dict, List, Optional, Tuple
 from .extract import extract
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = Path(os.environ.get("RADAR_DATA", ROOT / "data"))
+DATA = Path(os.environ.get("RADAR_DATA", ROOT / "private" / "data"))
 RAW = DATA / "raw"
 SEARCH = RAW / "search"
 DETAILS = RAW / "details"
@@ -20,7 +20,7 @@ def runs() -> List[Path]:
 def latest_run() -> Path:
     r = runs()
     if not r:
-        raise SystemExit("No saved searches in data/raw/search/. Run `python3 collector/collect.py fetch` first.")
+        raise SystemExit("No saved searches in private/data/raw/search/. Run `python3 collector/collect.py fetch` first.")
     return r[-1]
 
 

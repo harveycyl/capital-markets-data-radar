@@ -1,6 +1,6 @@
 # Data handling
 
-- **Raw data stays local.** `data/` is git-ignored. Raw API responses are never committed or published.
+- **Raw data stays local.** `private/data/` is git-ignored. Raw API responses are never committed or published.
 - **Published outputs are aggregates only:** counts, shares and medians with sample sizes. No ad text, titles, links, or employer or agency names.
 - **Personal data:** ad descriptions can contain recruiters' names, emails and phone numbers. Emails and phone numbers are stripped (`radar.normalise.strip_pii`) wherever text is shown, and no personal names appear in any output.
 - **Fixtures are synthetic.** `tests/fixtures/` contains invented ads only.

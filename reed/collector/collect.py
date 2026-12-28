@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Collect wide: every page of every query x job type, then details for every new ad.
 
-    python3 collector/collect.py fetch     # searches + details  -> data/raw/search/<run_ts>/, data/raw/details/
+    python3 collector/collect.py fetch     # searches + details  -> private/data/raw/search/<run_ts>/, private/data/raw/details/
     python3 collector/collect.py details   # resume: details for ads in the latest run that are not saved yet
 
 Raw responses are stored untouched with request metadata (no API key). data/ is git-ignored.

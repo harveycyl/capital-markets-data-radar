@@ -3,7 +3,7 @@
 #   cp reed/collector/Dockerfile.example reed/collector/Dockerfile
 #   docker build -t radar-py reed/collector/
 #   docker run --rm -v /path/to/pe-vc-contract-radar:/app radar-py      # from your scheduler (cron, DSM Task Scheduler)
-# The code, .env and data/ are mounted at /app, not copied in: a git pull updates the code without a rebuild.
+# The code, .env and private/data/ are mounted at /app, not copied in: a git pull updates the code without a rebuild.
 FROM python:3.12-slim
 
 # openpyxl is only for the review sheet (radar.review); the fetch itself is standard library only.

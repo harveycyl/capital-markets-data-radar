@@ -26,7 +26,7 @@ Each data source has its own top-level folder with its collector, rules, code, t
 
 ```
 Reed Jobseeker API ──► collector/  (every page of every query, full details for every ad)
-                          │  raw JSON, untouched, git-ignored (data/raw/)
+                          │  raw JSON, untouched, git-ignored (private/data/raw/)
                           ▼
                        src/radar/extract.py   deterministic rules from rules/reed_rules_v1.json
                           │  one feature row per ad: segment, sector, tools, knowledge, IR35, rate…
@@ -46,7 +46,7 @@ Method, counting definitions and known false positives: [reed/docs/method.md](re
 
 ```bash
 cp .env.example .env; cd reed                             # add a Reed Jobseeker API key
-python3 collector/collect.py fetch                    # all pages + details -> data/raw/
+python3 collector/collect.py fetch                    # all pages + details -> private/data/raw/
 python3 collector/collect.py details                  # resume details if a run was interrupted
 PYTHONPATH=src python3 -m radar.market_shape          # -> findings/<YYYY-MM>-snapshot.md
 python3 -m unittest discover -s tests                 # rule fixtures
