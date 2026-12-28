@@ -4,7 +4,7 @@
 |---|---|---|
 | 2026-12-06 | Standard library only (urllib, json, unittest) | Zero setup for the snapshot stage; heavier tooling arrives with the Databricks/dbt pipeline |
 | 2026-12-06 | Collect every page of every query and details for **every** ad, not just relevant ones | Live-only API: anything not stored is lost. Noisy PE-adjacent ads (finance, ops) still describe the market |
-| 2026-12-06 | Rules in `rules/rules_v1.json`, not code | Every figure traces to a versioned rule; changes are reviewable |
+| 2026-12-06 | Rules in `rules/reed_rules_v1.json`, not code | Every figure traces to a versioned rule; changes are reviewable |
 | 2026-12-06 | Trust Reed `partTime` only when `fullTime` is false | Observed `partTime = true` with `fullTime = true` on full-time contracts |
 | 2026-12-06 | Title "contract / interim / FTC / N months" overrides `contractType = Permanent` | Observed fixed-term and 6-month contracts labelled Permanent |
 | 2026-12-06 | Fixed v1 false positives: valuation⊂evaluation, waterfall methodology, talent/customer acquisition | Found by reading the top-scored ads of the first run |

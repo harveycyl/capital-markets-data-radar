@@ -1,4 +1,4 @@
-"""Load rules/rules_vN.json and compile every pattern once. Fails fast on a bad regex."""
+"""Load rules/reed_rules_vN.json and compile every pattern once. Fails fast on a bad regex."""
 import json
 import re
 from functools import lru_cache
@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 RULES_DIR = Path(__file__).resolve().parents[2] / "rules"
-DEFAULT = RULES_DIR / "rules_v1.json"
+DEFAULT = RULES_DIR / "reed_rules_v1.json"
 
 
 def _c(patterns: List[str]) -> List[re.Pattern]:

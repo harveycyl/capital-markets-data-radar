@@ -1,7 +1,7 @@
-# Example runtime for collector/daily.sh on a NAS or any Docker host, scheduled once a day.
-# Copy to collector/Dockerfile (git-ignored) and adjust, the same way as .env.example -> .env:
-#   cp collector/Dockerfile.example collector/Dockerfile
-#   docker build -t radar-py collector/
+# Example runtime for reed/collector/daily.sh on a NAS or any Docker host, scheduled once a day.
+# Copy to reed/collector/Dockerfile (git-ignored) and adjust, the same way as .env.example -> .env:
+#   cp reed/collector/Dockerfile.example reed/collector/Dockerfile
+#   docker build -t radar-py reed/collector/
 #   docker run --rm -v /path/to/pe-vc-contract-radar:/app radar-py      # from your scheduler (cron, DSM Task Scheduler)
 # The code, .env and data/ are mounted at /app, not copied in: a git pull updates the code without a rebuild.
 FROM python:3.12-slim
@@ -19,4 +19,4 @@ ENV TZ=Europe/London \
 # USER 1000:1000
 
 WORKDIR /app
-CMD ["bash", "collector/daily.sh"]
+CMD ["bash", "reed/collector/daily.sh"]

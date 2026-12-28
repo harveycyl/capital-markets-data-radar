@@ -26,7 +26,7 @@
 | S12 | vc_early | VC-backed, venture-backed, "raised £Xm", start-up (stage unknown → early by default) |
 | S90 | pe_firm | bare "private equity" (lowest priority catch-all) |
 
-All patterns: [`rules/rules_v1.json`](../rules/rules_v1.json).
+All patterns: [`rules/reed_rules_v1.json`](../rules/reed_rules_v1.json).
 
 ## Known limits and false positives (rules v1)
 - **Not yet validated against hand labels.** Treat every share as indicative until the evaluation step reports precision and recall.

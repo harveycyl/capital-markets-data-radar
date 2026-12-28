@@ -5,6 +5,10 @@
 set -euo pipefail
 PY="${PYTHON:-/usr/bin/python3}"
 cd "$(dirname "$0")/.."
+if [ ! -e data ] && [ -d ../data ]; then
+  echo "Old layout: move ../data to reed/data before running, or every ad would be fetched again." >&2
+  exit 1
+fi
 mkdir -p data/logs
 log="data/logs/fetch-$(date +%Y%m%d-%H%M%S).log"
 "$PY" collector/collect.py fetch > "$log" 2>&1

@@ -12,11 +12,15 @@ I built this radar to understand that market from evidence rather than anecdote,
 - **On what terms?** Contract vs permanent, day rates and salaries, IR35 status, and how often ads state them at all.
 - **Through whom?** How much of the market runs through agencies, and how concentrated it is.
 
-The full list is in [docs/questions.md](docs/questions.md).
+The full list is in [reed/docs/questions.md](reed/docs/questions.md).
 
 ## Latest findings
 
-Aggregate snapshots live in [`findings/`](findings/). They hold counts, shares and medians only: no ad text, no links, no company names. Every share shows its sample size, and cells with fewer than 10 ads are flagged.
+Aggregate snapshots live in [`reed/findings/`](reed/findings/). They hold counts, shares and medians only: no ad text, no links, no company names. Every share shows its sample size, and cells with fewer than 10 ads are flagged.
+
+## Layout
+
+Each data source has its own top-level folder with its collector, rules, code, tests, docs and findings. `reed/` (job ads) is the first; paths below are relative to it. Secrets sit in one `.env` at the top.
 
 ## How it works
 
@@ -24,7 +28,7 @@ Aggregate snapshots live in [`findings/`](findings/). They hold counts, shares a
 Reed Jobseeker API ──► collector/  (every page of every query, full details for every ad)
                           │  raw JSON, untouched, git-ignored (data/raw/)
                           ▼
-                       src/radar/extract.py   deterministic rules from rules/rules_v1.json
+                       src/radar/extract.py   deterministic rules from rules/reed_rules_v1.json
                           │  one feature row per ad: segment, sector, tools, knowledge, IR35, rate…
                           ▼
                        src/radar/market_shape.py ──► findings/<YYYY-MM>-snapshot.md
@@ -36,19 +40,19 @@ Design choices:
 - **No LLMs, no ML, yet.** Every number traces back to a regex in a versioned rules file, with fixtures in `tests/`. That keeps the numbers explainable while the rules are being validated against hand labels.
 - **Standard library only.** Python 3.9+, nothing to install for collection; the optional review sheet uses `openpyxl`.
 
-Method, counting definitions and known false positives: [docs/method.md](docs/method.md).
+Method, counting definitions and known false positives: [reed/docs/method.md](reed/docs/method.md).
 
 ## Run it
 
 ```bash
-cp .env.example .env                                  # add a Reed Jobseeker API key
+cp .env.example .env; cd reed                             # add a Reed Jobseeker API key
 python3 collector/collect.py fetch                    # all pages + details -> data/raw/
 python3 collector/collect.py details                  # resume details if a run was interrupted
 PYTHONPATH=src python3 -m radar.market_shape          # -> findings/<YYYY-MM>-snapshot.md
 python3 -m unittest discover -s tests                 # rule fixtures
 ```
 
-Daily runs: `collector/daily.sh` (fetch, then refresh the review sheet). To run it in Docker on a NAS or server, start from [collector/Dockerfile.example](collector/Dockerfile.example).
+Daily runs: `reed/collector/daily.sh` (fetch, then refresh the review sheet). To run it in Docker on a NAS or server, start from [reed/collector/Dockerfile.example](reed/collector/Dockerfile.example).
 
 ## Roadmap
 
@@ -59,4 +63,4 @@ Daily runs: `collector/daily.sh` (fetch, then refresh the review sheet). To run 
 
 ## Data and terms
 
-Job ads come from the [Reed Jobseeker API](https://www.reed.co.uk/developers/jobseeker). Raw responses are never committed, and published outputs are aggregates only. Details: [docs/data-handling.md](docs/data-handling.md).
+Job ads come from the [Reed Jobseeker API](https://www.reed.co.uk/developers/jobseeker). Raw responses are never committed, and published outputs are aggregates only. Details: [reed/docs/data-handling.md](reed/docs/data-handling.md).

@@ -1,9 +1,9 @@
-# secrets and personal config (public templates: .env.example, collector/Dockerfile.example)
+# secrets and personal config (public templates: .env.example, reed/collector/Dockerfile.example)
 .env
-collector/Dockerfile
+**/collector/Dockerfile
 
-# raw API data: never committed (see docs/data-handling.md)
-data/
+# raw API data: never committed (see reed/docs/data-handling.md)
+data
 
 # personal notes, plans and named reports
 private/

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Tuple
 
 API = "https://www.reed.co.uk/api/1.0"
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]   # repo root: .env is shared by all sources
 LIMIT_WAIT_S = 300      # wait 5 min when the hourly quota is hit
 LIMIT_MAX_WAITS = 15    # give up after 75 min
 
