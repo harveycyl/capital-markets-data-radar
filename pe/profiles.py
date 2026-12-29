@@ -388,7 +388,7 @@ def main(args, paths=None):
     if command == "build" and len(rest) == 2:
         build(*rest, paths)
         import pages
-        pages.write(paths.db, paths.private / "profiles", paths.private / "rules" / "wording.json")
+        pages.write(paths.db, paths.private / "profiles", paths.private / "rules" / "wording.json", paths.inputs / "structure", paths.inputs / "purchases")
     elif command == "add" and len(rest) in (1, 2):
         add(paths, *rest)
     elif command == "show" and len(rest) == 1:

@@ -1,6 +1,7 @@
 """Deals and profiles on an invented register, without the network.    python3 -m unittest discover -s pe/tests"""
 import gzip
 import json
+import re
 import sqlite3
 import sys
 import tempfile
@@ -250,6 +251,29 @@ class Profiles(unittest.TestCase):
         self.assertIn("## What is new", facts)
         self.assertNotIn("## Activity", facts)
         self.assertIn("## Activity", notes)
+
+    def test_a_structure_checked_by_hand_replaces_the_drawn_one(self):
+        self.build()
+        mine, page = self.dir / "structure", self.dir / "profiles" / "funds" / "larkmoor.md"
+        mine.mkdir()
+        pages.write(self.paths.db, self.dir / "profiles", structure=mine)
+        self.assertIn("└─", page.read_text().split("## Structure")[1].split("\n## ")[0])
+        (mine / "larkmoor.md").write_text("Checked by hand\n")
+        pages.write(self.paths.db, self.dir / "profiles", structure=mine)
+        self.assertEqual(page.read_text().split("## Structure")[1].split("\n## ")[0].strip(), "Checked by hand")
+
+    def test_purchases_checked_by_hand_are_added_without_double_counting(self):
+        self.build()
+        mine, page = self.dir / "purchases", self.dir / "profiles" / "funds" / "larkmoor.md"
+        mine.mkdir()
+        count = lambda: int(re.search(r"\*\*(\d+) purchases?\*\*", page.read_text())[1])  # noqa: E731
+        pages.write(self.paths.db, self.dir / "profiles", purchases=mine)
+        before = count()
+        (mine / "larkmoor.csv").write_text("date,number,company,bought_by,now\n2020-02-03,00000077,Quillhaven,Larkmoor Abroad Inc,dissolved\n"
+                                           "2025-10-01,00000012,Riverton Software,Oak Bidco,\n")
+        pages.write(self.paths.db, self.dir / "profiles", purchases=mine)
+        self.assertEqual(count(), before + 1)
+        self.assertIn("| 3 Feb 2020 | [Quillhaven]", page.read_text())
 
     def test_my_notes_survive_a_rebuild(self):
         self.build()
