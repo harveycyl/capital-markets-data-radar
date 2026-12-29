@@ -9,6 +9,7 @@ One page per firm in funds/. Three lists in doc/: firms-by-size.md (the firms), 
 Up to LARGE, both the firm and its companies are listed. Above that, only its companies and joint ventures are. A firm without a published fund size is looked at now and then.
 Points only order the lists; each one is shown with its reason.
 """
+import csv
 import datetime as dt
 import json
 import re
@@ -292,7 +293,7 @@ UNKNOWN = "not looked up yet"
 HIDDEN = "The register shows only part of this firm, so there is probably more"
 
 
-def page(f, groups, own, unclear, runs, announced=(), portfolio=()):
+def page(f, groups, own, unclear, runs, announced=(), portfolio=(), checked_tree="", checked_buys=()):
     since, built = runs["since"], runs["built"]
     active = sorted((g for g in groups if g.deals or g.jobs), key=lambda g: (-g.points, g.name))
     bought = [d for g in groups for d in g.bought]
@@ -311,16 +312,20 @@ def page(f, groups, own, unclear, runs, announced=(), portfolio=()):
                 f"- **Its companies, by industry code:** {parts or 'not known'}",
                 f"- **Data or AI people of its own:** {f['data_people'] or UNKNOWN}",
                 f"- **Where to look:** {who}", ""]
-    before = earlier(groups, since)
-    total = len(bought) + len(before)
-    last = max([(d["date"], nice(d["company"])) for d in bought] + [(d, nice(g.rows[n]["name"])) for d, g, n, _ in before], default=None)
-    out += [f"**{plural(total, 'purchase')}** found in its structure" + (f", the latest on {day(last[0])} ({last[1]}). In the past 12 months: {len(bought)}" + (f" ({', '.join(kinds)})" if bought else "") if last else "") + "."]
+    known = {d["number"] for d in bought}
+    mine = [r for r in checked_buys if r["number"] not in known]
+    before = [x for x in earlier(groups, since) if x[2] not in {r["number"] for r in mine}]
+    older = sorted([(d, nice(g.rows[n]["name"]), n, who, "") for d, g, n, who in before] + [(r["date"], r["company"], r["number"], r["bought_by"], r["now"]) for r in mine], key=lambda x: (x[0], x[2]), reverse=True)
+    total = len(bought) + len(older)
+    recent = len(bought) + sum(x[0] >= since for x in older)
+    last = max([(d["date"], nice(d["company"])) for d in bought] + [x[:2] for x in older], default=None)
+    out += [f"**{plural(total, 'purchase')}** found in {'the filings of its UK companies' if mine else 'its structure'}" + (f", the latest on {day(last[0])} ({last[1]}). In the past 12 months: {recent}" + (f" ({', '.join(kinds)})" if bought else "") if last else "") + "."]
     if f["note"]:
         out += ["", f["note"].rstrip(".") + "."]
     reasons = firm_why(f, groups, built, announced)
     out += ["", "## Activity", ""] + ([f"- {w[0].upper() + w[1:]}" for _, w in reasons] or ["- Nothing in the register right now"]) + ([f"- {HIDDEN}"] if unclear else [])
     out += ["", "## How it buys", ""] + [f"- {h}" for h in habits(groups, own)]
-    if before or bought:
+    if older or bought:
         out += ["- Who did the buying each time is under Purchases"]
     looks = [[f"[{g.name}]({REGISTER}{g.main['number']})", g.sector, "; ".join(r for _, r in g.reasons)] for g in active if g.points][:10]
     looks += [[f"[{nice(g.waiting[0]['company'])}]({REGISTER}{g.waiting[0]['number']})", "new shell", f"set up {day(g.waiting[0]['date'])}, nothing bought yet"] for g in active if g.waiting]
@@ -330,14 +335,18 @@ def page(f, groups, own, unclear, runs, announced=(), portfolio=()):
     if joint:
         out += ["", "## Joint ventures", "", "Companies with a second owner from outside the firm.", "", table(["Company", "Business", "Other owner"], [joint_row(*x) for x in joint])]
     trees = [g for g in (active if len(groups) > 8 else sorted(groups, key=lambda g: (-g.points, g.name))) if len(g.rows) > 1 or len(groups) <= 8][:8 if len(groups) <= 8 else 5]
-    if trees:
+    if checked_tree:
+        out += ["", "## Structure", "", checked_tree.strip()]
+    elif trees:
         out += ["", "## Structure", "", "```", f["name"]] + [line for g in trees for line in g.tree()] + ["```"]
     if bought:
         out += ["", "## Purchases", "", table(["Date", "Company", "Kind", "Bought by", "Gave up control"], [[day(d["date"]), nice(d["company"]), d["kind"], nice(d["buyer"]), d["gave_up_control"]]
                 for d in sorted(bought, key=lambda d: d["date"], reverse=True)])]
-    if before:
-        out += ["", "## Earlier purchases" if bought else "## Purchases", "", f"Before {day(since)}" + (f": the latest {MOST} of {len(before)}." if len(before) > MOST else "."), "",
-                table(["Date", "Company", "Bought by"], [[day(d), f"[{nice(g.rows[n]['name'])}]({REGISTER}{n})", who] for d, g, n, who in before[:MOST]])]
+    if older:
+        when = "Checked by hand against the filings." if mine else f"Before {day(since)}" + (f": the latest {MOST} of {len(older)}." if len(older) > MOST else ".")
+        rows = [[day(d), f"[{name}]({REGISTER}{n})", who, now] for d, name, n, who, now in (older if mine else older[:MOST])]
+        out += ["", "## Earlier purchases" if bought else "## Purchases", "", when, "",
+                table(["Date", "Company", "Bought by", "Now"], rows) if mine else table(["Date", "Company", "Bought by"], [r[:3] for r in rows])]
     jobs = sorted({(s["date"], nice(s["company"]), s["what"], s["link"]) for g in groups for s in g.jobs}, reverse=True)
     if jobs:
         out += ["", "## Job ads", ""] + [f"- {day(d)}: [{w}]({u}), {c}" for d, c, w, u in jobs]
@@ -454,8 +463,10 @@ def reword(text, words):
     return text
 
 
-def write(db, folder, wording=None):
-    """wording is an optional JSON file of {phrase here: phrase I prefer}, used on the facts and never on the notes."""
+def write(db, folder, wording=None, structure=None, purchases=None):
+    """wording is an optional JSON file of {phrase here: phrase I prefer}, used on the facts and never on the notes.
+    structure is an optional folder of <firm>.md files: a structure checked by hand, shown instead of the one drawn from the register.
+    purchases is an optional folder of <firm>.csv files: purchases checked by hand, shown with any others the register has."""
     words = json.loads(wording.read_text()) if wording and wording.is_file() else {}
     con = sqlite3.connect(f"file:{db}?mode=ro&immutable=1", uri=True)
     con.row_factory = sqlite3.Row
@@ -484,7 +495,11 @@ def write(db, folder, wording=None):
         own = {v["number"] for v in by["vehicles"][name]}
         announced = [s for s in by["signals"][name] if s["kind"] == "announced deal"]
         unclear = sum(v["link"] == "inferred" for v in by["vehicles"][name])
-        save(folder / "funds" / f"{slug(name)}.md", reword(page(f, groups, own, unclear, runs, announced, by["portfolio"][name]), words))
+        mine = structure / f"{slug(name)}.md" if structure else None
+        checked_tree = mine.read_text() if mine and mine.is_file() else ""
+        listed = purchases / f"{slug(name)}.csv" if purchases else None
+        checked_buys = list(csv.DictReader(listed.read_text().splitlines())) if listed and listed.is_file() else []
+        save(folder / "funds" / f"{slug(name)}.md", reword(page(f, groups, own, unclear, runs, announced, by["portfolio"][name], checked_tree, checked_buys), words))
         if f["status"] == "confirmed PE":
             ranked.append((f, groups, firm_why(f, groups, runs["built"], announced), unclear, announced, own))
     ranked.sort(key=lambda x: (-sum(p for p, _ in x[2]), x[0]["name"]))
@@ -496,4 +511,4 @@ def write(db, folder, wording=None):
 
 if __name__ == "__main__":
     here = Path(__file__).resolve().parent / "private"
-    write(here / "data" / "pe.db", here / "profiles", here / "rules" / "wording.json")
+    write(here / "data" / "pe.db", here / "profiles", here / "rules" / "wording.json", here / "inputs" / "structure", here / "inputs" / "purchases")
